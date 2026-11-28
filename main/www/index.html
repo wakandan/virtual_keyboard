@@ -1,0 +1,1198 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0f1114">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mac keyboard">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Mac keyboard</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230f1114'/%3E%3Ccircle cx='16' cy='21' r='3' fill='%23f4f7fb'/%3E%3C/svg%3E">
+<style>
+:root {
+  /* The display: black glass in every theme, like the real thing */
+  --glass: #0f1114;
+  --glass-edge: #1b1e22;
+  --glass-ink: #f1f3f6;
+  --glass-ink-2: #8f969f;
+  --lit-1: #3d5f8f;
+  --lit-2: #172335;
+  /* Indicator lights */
+  --sleep: #f4f7fb;
+  --amber: #f5a524;
+  --led: #5fd16f;
+  --fault: #ff7a6b;
+  /* Space gray deck */
+  --deck: #2c2f34;
+  --deck-edge: #24272b;
+  --hinge: #191a1d;
+  --pad: #33373d;
+  --pad-edge: #3d4248;
+  --key: #17181a;
+  --key-lip: #060707;
+  --legend: #e7e9ec;
+  --ink: #eceef1;
+  --ink-2: #a2a8b0;
+  --line: rgba(255, 255, 255, .08);
+  --focus: #8ab4ff;
+  --font: ui-rounded, "SF Pro Rounded", "Nunito", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: light) {
+  :root {
+    /* Silver deck */
+    --deck: #d4d7dc;
+    --deck-edge: #c3c7cd;
+    --hinge: #a9aeb5;
+    --pad: #dfe2e6;
+    --pad-edge: #c6cad0;
+    --key: #1c1e21;
+    --key-lip: #08090a;
+    --legend: #eceef1;
+    --ink: #1d2024;
+    --ink-2: #565e68;
+    --line: rgba(0, 0, 0, .09);
+    --focus: #2563eb;
+    --fault: #c8372a;
+  }
+}
+
+* { box-sizing: border-box; }
+html { background: var(--deck); -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  font: 400 15px/1.45 var(--font);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  background: var(--deck);
+  -webkit-tap-highlight-color: transparent;
+}
+button, input, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+[hidden] { display: none !important; }
+
+.machine {
+  max-width: 600px;
+  margin: 0 auto;
+  padding-bottom: calc(28px + env(safe-area-inset-bottom));
+}
+
+/* ---- The display ------------------------------------------------------- */
+.display {
+  position: relative;
+  overflow: hidden;
+  background: var(--glass);
+  color: var(--glass-ink);
+  padding: calc(14px + env(safe-area-inset-top)) 20px 0;
+  border: 1px solid var(--glass-edge);
+  border-top: 0;
+  border-radius: 0 0 4px 4px;
+  min-height: 330px;
+  display: flex;
+  flex-direction: column;
+}
+@media (min-width: 640px) {
+  .machine { padding-top: 28px; }
+  .display { border-top: 1px solid var(--glass-edge); border-radius: 18px 18px 4px 4px; }
+}
+.display::before {
+  /* The screen lighting up when the Mac is awake */
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(140% 100% at 50% 0%, var(--lit-1) 0%, var(--lit-2) 58%, var(--glass) 100%);
+  opacity: 0;
+  transition: opacity 1.1s ease-out;
+  pointer-events: none;
+}
+.display.is-lit::before { opacity: 1; }
+.display > * { position: relative; }
+
+.menubar {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  font-size: 13px;
+  color: var(--glass-ink-2);
+}
+.menubar .route::before {
+  content: "";
+  display: inline-block;
+  width: 6px; height: 6px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  vertical-align: 1px;
+}
+.menubar .route.is-up { color: var(--glass-ink); }
+.menubar .route.is-up::before { background: var(--led); }
+
+.screen {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 28px 0 18px;
+  gap: 6px;
+}
+.headline {
+  margin: 0;
+  font-size: 26px;
+  line-height: 1.15;
+  font-weight: 600;
+  letter-spacing: -0.012em;
+  color: var(--glass-ink-2);
+  transition: color .6s ease-out;
+}
+.display.is-lit .headline { color: var(--glass-ink); }
+.detail { margin: 0; max-width: 34ch; color: var(--glass-ink-2); }
+.detail.is-fault { color: var(--fault); }
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 16px;
+}
+.glass-btn {
+  min-height: 44px;
+  padding: 10px 20px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, .16);
+  background: rgba(255, 255, 255, .07);
+  color: var(--glass-ink);
+  font-weight: 500;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+}
+.glass-btn:active { background: rgba(255, 255, 255, .14); }
+.glass-btn.is-primary {
+  background: var(--glass-ink);
+  border-color: var(--glass-ink);
+  color: #111316;
+}
+.glass-btn.is-primary:active { background: #d9dde2; }
+.glass-btn:disabled { opacity: .45; cursor: default; }
+
+.progress {
+  width: min(320px, 100%);
+  margin-top: 14px;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 6px 12px;
+  text-align: left;
+  font-size: 13px;
+  color: var(--glass-ink-2);
+}
+.progress .bar {
+  grid-column: 1 / -1;
+  height: 3px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, .12);
+  overflow: hidden;
+}
+.progress .bar i { display: block; height: 100%; width: 0; background: var(--amber); transition: width .4s; }
+.progress button {
+  border: 0; background: none; padding: 6px 0; color: var(--glass-ink); font-weight: 500;
+  text-decoration: underline; text-underline-offset: 3px;
+}
+
+.toast { min-height: 1.45em; margin: 4px 0 0; font-size: 13px; color: var(--glass-ink-2); }
+
+/* The sleep light, on the front edge of the display */
+.sleep-light {
+  align-self: center;
+  width: 8px;
+  height: 8px;
+  margin: 6px 0 14px;
+  border-radius: 50%;
+  background: #2a2d31;
+  transition: background .6s, box-shadow .6s;
+}
+.sleep-light.is-asleep {
+  background: var(--sleep);
+  animation: breathe 5.2s ease-in-out infinite;
+}
+.sleep-light.is-waking { background: var(--amber); box-shadow: 0 0 12px 3px rgba(245, 165, 36, .55); }
+@keyframes breathe {
+  0%, 100% { opacity: .18; box-shadow: 0 0 2px 0 rgba(244, 247, 251, .2); }
+  45%, 55% { opacity: 1; box-shadow: 0 0 16px 5px rgba(244, 247, 251, .55); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sleep-light.is-asleep { animation: none; opacity: .85; box-shadow: 0 0 10px 3px rgba(244, 247, 251, .4); }
+  .display::before, .headline { transition: none; }
+}
+
+/* ---- Hinge ---------------------------------------------------------------- */
+.hinge {
+  height: 10px;
+  margin: 0 14px;
+  border-radius: 0 0 8px 8px;
+  background: linear-gradient(var(--hinge), var(--deck-edge));
+}
+
+/* ---- Deck ------------------------------------------------------------------- */
+.deck { padding: 18px 16px 0; display: grid; gap: 14px; }
+
+.live {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--pad-edge);
+  background: var(--pad);
+  font-size: 17px;
+  color: var(--ink);
+}
+.live::placeholder { color: var(--ink-2); }
+.live:focus { outline: 2px solid var(--focus); outline-offset: 1px; }
+.hint { margin: -6px 2px 0; font-size: 13px; color: var(--ink-2); }
+.hint.is-fault { color: var(--fault); }
+
+.keys { display: grid; gap: 7px; }
+.keyrow { display: grid; gap: 7px; grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.key {
+  position: relative;
+  min-height: 46px;
+  padding: 6px 4px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--key);
+  color: var(--legend);
+  box-shadow: 0 2px 0 var(--key-lip), 0 3px 6px rgba(0, 0, 0, .25);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.1;
+  letter-spacing: .01em;
+  white-space: nowrap;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+}
+.key .glyph { font-size: 17px; line-height: 1; margin-bottom: 3px; }
+.key.is-down, .key:active { transform: translateY(1px); box-shadow: 0 1px 0 var(--key-lip), 0 1px 3px rgba(0, 0, 0, .25); }
+.key[aria-pressed="true"]::after {
+  /* Latched modifier: a small green LED, like the Caps Lock key */
+  content: "";
+  position: absolute;
+  top: 7px; left: 8px;
+  width: 5px; height: 5px;
+  border-radius: 50%;
+  background: var(--led);
+  box-shadow: 0 0 6px var(--led);
+}
+.arrows { display: grid; grid-template-rows: 1fr 1fr; gap: 3px; }
+.arrows .key { min-height: 0; padding: 0; justify-content: center; border-radius: 6px; }
+.arrows .key .glyph { margin: 0; font-size: 12px; }
+
+.shortcuts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-auto-rows: 1fr;
+  gap: 7px;
+}
+.shortcut {
+  min-height: 52px;
+  padding: 7px 8px 8px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: transparent;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 2px;
+  touch-action: manipulation;
+}
+.shortcut:active { background: var(--line); }
+.shortcut .combo { font-size: 13px; color: var(--ink-2); letter-spacing: .04em; }
+.shortcut .name { font-size: 14px; font-weight: 500; }
+
+.trackpad-wrap { display: grid; gap: 0; }
+.trackpad {
+  position: relative;
+  height: 210px;
+  border-radius: 14px 14px 0 0;
+  border: 1px solid var(--pad-edge);
+  border-bottom: 0;
+  background: var(--pad);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  display: grid;
+  place-items: center;
+  color: var(--ink-2);
+  font-size: 13px;
+  text-align: center;
+}
+.trackpad.is-off { opacity: .55; }
+.trackpad .tip { max-width: 26ch; pointer-events: none; transition: opacity .3s; }
+.trackpad.is-used .tip { opacity: 0; }
+.clickbar { display: grid; grid-template-columns: 2fr 1fr; }
+.clickbar button {
+  min-height: 46px;
+  border: 1px solid var(--pad-edge);
+  background: var(--pad);
+  color: var(--ink-2);
+  font-size: 13px;
+  touch-action: manipulation;
+}
+.clickbar button:first-child { border-radius: 0 0 0 14px; }
+.clickbar button:last-child { border-left: 0; border-radius: 0 0 14px 0; }
+.clickbar button.is-down, .clickbar button:active { background: var(--deck-edge); color: var(--ink); }
+
+/* ---- Folded sections ------------------------------------------------------------ */
+.fold { border-top: 1px solid var(--line); padding: 4px 0; }
+.fold summary {
+  list-style: none;
+  cursor: pointer;
+  padding: 12px 2px;
+  font-weight: 500;
+  display: flex;
+  justify-content: space-between;
+}
+.fold summary::-webkit-details-marker { display: none; }
+.fold summary::after { content: "+"; color: var(--ink-2); font-weight: 400; }
+.fold[open] summary::after { content: "\2212"; }
+.fold-body { display: grid; gap: 12px; padding: 0 2px 14px; }
+textarea {
+  width: 100%;
+  min-height: 120px;
+  resize: vertical;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--pad-edge);
+  background: var(--pad);
+  font-size: 15px;
+}
+.btnrow { display: flex; flex-wrap: wrap; gap: 8px; }
+.btn {
+  min-height: 42px;
+  padding: 9px 16px;
+  border-radius: 10px;
+  border: 1px solid var(--pad-edge);
+  background: var(--pad);
+  font-weight: 500;
+}
+.btn:active { background: var(--deck-edge); }
+.btn.is-primary { background: var(--ink); border-color: var(--ink); color: var(--deck); }
+.btn:disabled { opacity: .5; }
+.btn.is-file { position: relative; overflow: hidden; display: inline-flex; align-items: center; }
+.btn.is-file input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.facts { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 0; font-size: 14px; }
+.facts dt { color: var(--ink-2); }
+.facts dd { margin: 0; overflow-wrap: anywhere; }
+.log {
+  margin: 0;
+  max-height: 320px;
+  overflow: auto;
+  padding: 12px;
+  border-radius: 10px;
+  background: var(--glass);
+  color: #c9cfd6;
+  font: 12px/1.5 ui-monospace, "SF Mono", Menlo, monospace;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+.muted { color: var(--ink-2); font-size: 13px; margin: 0; }
+
+/* ---- Sign in ---------------------------------------------------------------------- */
+.machine.is-locked .display { min-height: calc(100vh - 10px); min-height: calc(100svh - 10px); }
+.machine.is-locked .route { visibility: hidden; }
+.signin { width: min(320px, 100%); display: grid; gap: 10px; margin-top: 18px; }
+.signin input {
+  min-height: 46px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, .18);
+  background: rgba(255, 255, 255, .06);
+  color: var(--glass-ink);
+  font-size: 17px;
+}
+.signin .glass-btn { justify-content: center; }
+
+/* ---- Unlock dialog ------------------------------------------------------------------ */
+dialog {
+  width: min(400px, calc(100vw - 32px));
+  padding: 22px;
+  border: 1px solid var(--pad-edge);
+  border-radius: 16px;
+  background: var(--deck);
+  color: var(--ink);
+}
+dialog::backdrop { background: rgba(5, 6, 8, .62); }
+dialog h2 { margin: 0 0 6px; font-size: 20px; font-weight: 600; }
+dialog p { margin: 0 0 14px; color: var(--ink-2); }
+dialog label { display: grid; gap: 6px; font-weight: 500; margin-bottom: 8px; }
+dialog input {
+  min-height: 46px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--pad-edge);
+  background: var(--pad);
+  font-size: 17px;
+}
+dialog .warn { color: var(--ink); border-left: 3px solid var(--amber); padding-left: 10px; }
+dialog .btnrow { justify-content: flex-end; margin-top: 16px; }
+</style>
+</head>
+<body>
+<div class="machine" id="machine">
+  <section class="display" id="display" aria-label="Your Mac">
+    <div class="menubar">
+      <span id="device-name">mac-keyboard</span>
+      <span class="route" id="route">Connecting</span>
+    </div>
+
+    <div class="screen" id="screen">
+      <h1 class="headline" id="headline">Checking on your Mac</h1>
+      <p class="detail" id="detail" aria-live="polite"></p>
+
+      <div class="actions" id="actions" hidden>
+        <button class="glass-btn" id="wake" type="button">Wake</button>
+        <button class="glass-btn" id="unlock-open" type="button">Unlock</button>
+        <a class="glass-btn" id="screen-link" hidden>See screen</a>
+      </div>
+
+      <div class="progress" id="progress" hidden>
+        <span id="progress-text">Typing</span>
+        <button type="button" id="stop">Stop typing</button>
+        <div class="bar"><i id="progress-bar"></i></div>
+      </div>
+
+      <form class="signin" id="signin" hidden>
+        <input type="password" id="signin-pw" autocomplete="current-password"
+               placeholder="Keyboard password" aria-label="Keyboard password" required>
+        <button class="glass-btn is-primary" type="submit">Sign in</button>
+      </form>
+
+      <p class="toast" id="toast" role="status"></p>
+    </div>
+
+    <div class="sleep-light" id="light" aria-hidden="true"></div>
+  </section>
+
+  <div class="hinge" aria-hidden="true"></div>
+
+  <main class="deck" id="deck" hidden>
+    <input class="live" id="live" type="text" placeholder="Anything you type here goes to your Mac"
+           aria-label="Type on your Mac" autocomplete="off" autocorrect="off" autocapitalize="off"
+           spellcheck="false" enterkeyhint="send">
+    <p class="hint" id="live-hint" hidden></p>
+
+    <div class="keys" role="group" aria-label="Keys">
+      <div class="keyrow">
+        <button class="key" type="button" data-usage="41"><span>esc</span></button>
+        <button class="key" type="button" data-usage="43"><span class="glyph">&#8677;</span><span>tab</span></button>
+        <button class="key" type="button" data-mod="1" aria-pressed="false"><span class="glyph">&#8963;</span><span>control</span></button>
+        <button class="key" type="button" data-mod="4" aria-pressed="false"><span class="glyph">&#8997;</span><span>option</span></button>
+        <button class="key" type="button" data-mod="8" aria-pressed="false"><span class="glyph">&#8984;</span><span>command</span></button>
+        <button class="key" type="button" data-mod="2" aria-pressed="false"><span class="glyph">&#8679;</span><span>shift</span></button>
+      </div>
+      <div class="keyrow">
+        <button class="key" type="button" data-usage="42"><span class="glyph">&#9003;</span><span>delete</span></button>
+        <button class="key" type="button" data-usage="40"><span class="glyph">&#9166;</span><span>return</span></button>
+        <button class="key" type="button" data-usage="44"><span>space</span></button>
+        <button class="key" type="button" data-usage="80" aria-label="Left arrow"><span class="glyph">&#9664;</span></button>
+        <div class="arrows">
+          <button class="key" type="button" data-usage="82" aria-label="Up arrow"><span class="glyph">&#9650;</span></button>
+          <button class="key" type="button" data-usage="81" aria-label="Down arrow"><span class="glyph">&#9660;</span></button>
+        </div>
+        <button class="key" type="button" data-usage="79" aria-label="Right arrow"><span class="glyph">&#9654;</span></button>
+      </div>
+    </div>
+
+    <div class="shortcuts" role="group" aria-label="Shortcuts">
+      <button class="shortcut" type="button" data-mods="8" data-keys="44"><span class="combo">&#8984; space</span><span class="name">Spotlight</span></button>
+      <button class="shortcut" type="button" data-mods="8" data-keys="43"><span class="combo">&#8984; tab</span><span class="name">Switch app</span></button>
+      <button class="shortcut" type="button" data-mods="1" data-keys="82"><span class="combo">&#8963; &#9650;</span><span class="name">Mission Control</span></button>
+      <button class="shortcut" type="button" data-mods="9" data-keys="20"><span class="combo">&#8963;&#8984; Q</span><span class="name">Lock screen</span></button>
+      <button class="shortcut" type="button" data-mods="12" data-keys="41"><span class="combo">&#8997;&#8984; esc</span><span class="name">Force quit</span></button>
+      <button class="shortcut" type="button" data-mods="8" data-keys="20"><span class="combo">&#8984; Q</span><span class="name">Quit app</span></button>
+    </div>
+
+    <div class="trackpad-wrap">
+      <div class="trackpad" id="trackpad" role="application" aria-label="Trackpad">
+        <span class="tip" id="trackpad-tip">Drag to move. Tap to click. With two fingers, tap to right-click or drag to scroll.</span>
+      </div>
+      <div class="clickbar">
+        <button type="button" data-button="1">click</button>
+        <button type="button" data-button="2">right-click</button>
+      </div>
+    </div>
+
+    <details class="fold" id="paste-fold">
+      <summary>Paste text to type</summary>
+      <div class="fold-body">
+        <textarea id="paste" placeholder="Anything you paste here is typed on your Mac, character by character." spellcheck="false"></textarea>
+        <div class="btnrow"><button class="btn is-primary" id="paste-go" type="button">Type text</button></div>
+        <p class="muted">English letters, numbers and symbols only, typed as a US keyboard. Set your Mac's input source to ABC or U.S. first.</p>
+      </div>
+    </details>
+
+    <details class="fold" id="board-fold">
+      <summary>Board details</summary>
+      <div class="fold-body">
+        <dl class="facts" id="facts"></dl>
+        <div class="btnrow">
+          <button class="btn" id="wol" type="button">Send Wake-on-LAN</button>
+          <button class="btn" id="log-toggle" type="button">Show log</button>
+          <label class="btn is-file">Update firmware<input type="file" id="ota" accept=".bin"></label>
+          <button class="btn" id="reboot" type="button">Restart board</button>
+          <button class="btn" id="signout" type="button">Sign out</button>
+        </div>
+        <pre class="log" id="log" hidden></pre>
+      </div>
+    </details>
+  </main>
+</div>
+
+<dialog id="unlock">
+  <form id="unlock-form" method="dialog">
+    <h2>Unlock your Mac</h2>
+    <p>Wakes your Mac, waits for the lock screen, then types your password and presses return.</p>
+    <label>Mac login password
+      <input type="password" id="unlock-pw" autocomplete="current-password" required>
+    </label>
+    <p class="muted" id="unlock-note">Sent once to the board and typed on your Mac. The board never stores it.</p>
+    <p class="warn" id="unlock-warn" hidden>Your Mac is already awake. If it isn't showing the lock screen, the password will be typed into whatever is open.</p>
+    <div class="btnrow">
+      <button class="btn" type="button" id="unlock-cancel">Cancel</button>
+      <button class="btn is-primary" type="submit" id="unlock-go">Wake and unlock</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+
+const MOD = { CTRL: 1, SHIFT: 2, ALT: 4, GUI: 8 };
+const MOD_USAGE = [[1, 0xE0], [2, 0xE1], [4, 0xE2], [8, 0xE3]];
+
+// KeyboardEvent.code -> HID usage, for typing on a real keyboard.
+const CODE_USAGE = (() => {
+  const m = {};
+  for (let i = 0; i < 26; i++) m["Key" + String.fromCharCode(65 + i)] = 0x04 + i;
+  for (let i = 1; i <= 9; i++) m["Digit" + i] = 0x1D + i;
+  m.Digit0 = 0x27;
+  Object.assign(m, {
+    Enter: 0x28, Escape: 0x29, Backspace: 0x2A, Tab: 0x2B, Space: 0x2C, Minus: 0x2D, Equal: 0x2E,
+    BracketLeft: 0x2F, BracketRight: 0x30, Backslash: 0x31, Semicolon: 0x33, Quote: 0x34,
+    Backquote: 0x35, Comma: 0x36, Period: 0x37, Slash: 0x38, CapsLock: 0x39,
+    Home: 0x4A, PageUp: 0x4B, Delete: 0x4C, End: 0x4D, PageDown: 0x4E,
+    ArrowRight: 0x4F, ArrowLeft: 0x50, ArrowDown: 0x51, ArrowUp: 0x52, IntlBackslash: 0x64,
+    NumpadDivide: 0x54, NumpadMultiply: 0x55, NumpadSubtract: 0x56, NumpadAdd: 0x57, NumpadEnter: 0x58,
+    Numpad0: 0x62, NumpadDecimal: 0x63, NumpadEqual: 0x67,
+    ControlLeft: 0xE0, ShiftLeft: 0xE1, AltLeft: 0xE2, MetaLeft: 0xE3,
+    ControlRight: 0xE4, ShiftRight: 0xE5, AltRight: 0xE6, MetaRight: 0xE7,
+  });
+  for (let i = 1; i <= 9; i++) m["Numpad" + i] = 0x58 + i;
+  for (let i = 1; i <= 12; i++) m["F" + i] = 0x39 + i;
+  for (let i = 13; i <= 20; i++) m["F" + i] = 0x5B + i;
+  return m;
+})();
+
+// Character -> [usage, needsShift] on a US layout (for shortcuts typed with a latched modifier).
+const CHAR_USAGE = (() => {
+  const m = {};
+  for (let i = 0; i < 26; i++) {
+    m[String.fromCharCode(97 + i)] = [0x04 + i, false];
+    m[String.fromCharCode(65 + i)] = [0x04 + i, true];
+  }
+  "1234567890".split("").forEach((c, i) => (m[c] = [0x1E + i, false]));
+  "!@#$%^&*()".split("").forEach((c, i) => (m[c] = [0x1E + i, true]));
+  const pairs = [["-", "_", 0x2D], ["=", "+", 0x2E], ["[", "{", 0x2F], ["]", "}", 0x30], ["\\", "|", 0x31],
+                 [";", ":", 0x33], ["'", "\"", 0x34], ["`", "~", 0x35], [",", "<", 0x36], [".", ">", 0x37], ["/", "?", 0x38]];
+  for (const [a, b, u] of pairs) { m[a] = [u, false]; m[b] = [u, true]; }
+  m[" "] = [0x2C, false];
+  return m;
+})();
+
+const USAGE_NAME = { 0x28: "return", 0x29: "esc", 0x2A: "delete", 0x2B: "tab", 0x2C: "space",
+  0x4F: "right", 0x50: "left", 0x51: "down", 0x52: "up" };
+
+function comboString(mods, usage) {
+  const parts = [];
+  if (mods & MOD.CTRL) parts.push("ctrl");
+  if (mods & MOD.ALT) parts.push("opt");
+  if (mods & MOD.SHIFT) parts.push("shift");
+  if (mods & MOD.GUI) parts.push("cmd");
+  let name = USAGE_NAME[usage];
+  if (!name && usage >= 0x04 && usage <= 0x1D) name = String.fromCharCode(97 + usage - 0x04);
+  if (!name && usage >= 0x1E && usage <= 0x27) name = "1234567890"[usage - 0x1E];
+  if (name) parts.push(name);
+  return parts.join("+");
+}
+
+// Smart punctuation from phone keyboards -> plain ASCII the board can type.
+function plain(text) {
+  return text.replace(/[‘’‚′]/g, "'").replace(/[“”„″]/g, "\"")
+             .replace(/[–—]/g, "-").replace(/…/g, "...").replace(/ /g, " ");
+}
+
+const app = {
+  status: null,
+  reachable: true,
+  signedIn: false,
+  ws: null,
+  wsOpen: false,
+  latched: 0,
+  wakingUntil: 0,
+  unlockForce: false,
+  pollTimer: 0,
+  toastTimer: 0,
+  buttons: 0,
+};
+
+// ---- Network ------------------------------------------------------------------------
+async function api(path, { method = "GET", json, body } = {}) {
+  const opts = { method, headers: {}, credentials: "same-origin", cache: "no-store" };
+  if (method !== "GET") opts.headers["X-VK"] = "1";
+  if (json !== undefined) { opts.headers["Content-Type"] = "application/json"; opts.body = JSON.stringify(json); }
+  else if (body !== undefined) { opts.headers["Content-Type"] = "text/plain;charset=utf-8"; opts.body = body; }
+  const res = await fetch(path, opts);
+  const type = res.headers.get("content-type") || "";
+  const data = type.includes("json") ? await res.json() : await res.text();
+  if (!res.ok) {
+    const err = new Error((data && data.message) || "Something went wrong.");
+    err.code = data && data.error;
+    err.status = res.status;
+    if (res.status === 401 && path !== "/api/login") showSignIn();
+    throw err;
+  }
+  return data;
+}
+
+function connectLive() {
+  if (app.ws || !app.signedIn) return;
+  const ws = new WebSocket((location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/ws");
+  ws.binaryType = "arraybuffer";
+  app.ws = ws;
+  ws.onopen = () => { app.wsOpen = true; renderLive(); };
+  ws.onclose = () => {
+    app.ws = null;
+    app.wsOpen = false;
+    renderLive();
+    if (app.signedIn) setTimeout(connectLive, 2500);
+  };
+}
+
+function send(bytes) {
+  if (!app.wsOpen) return false;
+  app.ws.send(new Uint8Array(bytes));
+  return true;
+}
+
+function sendText(text) {
+  text = plain(text || "");
+  if (!text) return;
+  const bytes = new TextEncoder().encode(text);
+  if (bytes.length <= 500 && send([7, ...bytes])) return;
+  api("/api/type", { method: "POST", body: text }).catch(showError);
+}
+
+function sendCombo(mods, usages) {
+  if (send([8, mods, ...usages])) return;
+  api("/api/key", { method: "POST", body: comboString(mods, usages[0]) }).catch(showError);
+}
+
+// ---- Status ---------------------------------------------------------------------------
+async function poll() {
+  clearTimeout(app.pollTimer);
+  try {
+    app.status = await api("/api/status");
+    app.reachable = true;
+    if (!app.signedIn) showMain();
+    connectLive();
+  } catch (e) {
+    if (e.status === 401) return;  // sign-in shown; polling resumes after sign-in
+    app.reachable = false;
+  }
+  render();
+  if (!document.hidden) app.pollTimer = setTimeout(poll, 1500);
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden && app.signedIn) poll(); });
+
+function duration(s) {
+  if (s < 60) return "less than a minute";
+  const m = Math.floor(s / 60), h = Math.floor(m / 60), d = Math.floor(h / 24);
+  if (d) return `${d} d ${h % 24} h`;
+  if (h) return `${h} h ${m % 60} min`;
+  return `${m} min`;
+}
+
+const WAKE_FAIL = {
+  not_allowed: "Your Mac didn't allow this keyboard to wake it. Try Wake-on-LAN in Board details.",
+  timeout: "Your Mac didn't respond to the wake signal.",
+  no_usb: "The board isn't plugged into your Mac.",
+};
+
+function render() {
+  const s = app.status;
+  const display = $("display"), light = $("light"), route = $("route");
+  let headline, detail = "", fault = false, lit = false, lightState = "";
+
+  if (!app.reachable) {
+    headline = "Can't reach the keyboard";
+    detail = "Check that this device is connected to Tailscale or your home Wi-Fi.";
+    route.textContent = "Offline";
+    route.classList.remove("is-up");
+  } else if (s) {
+    route.textContent = s.via === "tailscale" ? "Tailscale" : "Local network";
+    route.classList.add("is-up");
+    $("device-name").textContent = s.tailscale.name;
+    const mac = s.mac;
+    const waking = Date.now() < app.wakingUntil && mac.state === "asleep";
+    const wake = s.last_wake;
+    if (mac.state === "disconnected") {
+      headline = "Not plugged into your Mac";
+      detail = "Connect the board's USB port to the MacBook.";
+    } else if (waking) {
+      headline = "Waking your Mac";
+      lightState = "is-waking";
+    } else if (mac.state === "asleep") {
+      headline = "Your Mac is asleep";
+      lightState = "is-asleep";
+      detail = mac.since_s >= 0 ? `Asleep for ${duration(mac.since_s)}.` : "";
+      if (!mac.remote_wake) { detail = WAKE_FAIL.not_allowed; fault = true; }
+      else if (WAKE_FAIL[wake.result] && wake.ago_s >= 0 && wake.ago_s < 60) { detail = WAKE_FAIL[wake.result]; fault = true; }
+    } else {
+      headline = "Your Mac is awake";
+      lit = true;
+      detail = mac.since_s >= 0 ? `Awake for ${duration(mac.since_s)}.` : "";
+      if (Date.now() < app.wakingUntil) app.wakingUntil = 0;
+    }
+    $("wake").classList.toggle("is-primary", mac.state === "asleep");
+    $("wake").disabled = mac.state === "disconnected";
+    $("unlock-open").disabled = mac.state === "disconnected";
+    const link = $("screen-link");
+    link.hidden = !(s.screen_url && mac.state === "awake");
+    if (s.screen_url) link.href = s.screen_url;
+
+    // Typing progress
+    const t = s.typing;
+    $("progress").hidden = !t.busy;
+    if (t.busy) {
+      const pct = t.total ? Math.min(100, Math.round((100 * t.typed) / t.total)) : 0;
+      $("progress-text").textContent = t.total ? `Typing ${t.typed} of ${t.total} characters` : "Typing";
+      $("progress-bar").style.width = pct + "%";
+    }
+    const hint = $("live-hint");
+    if (mac.caps_lock) { hint.hidden = false; hint.classList.remove("is-fault"); hint.textContent = "Caps Lock is on."; }
+    else if (t.skipped > 0 && !t.busy) { hint.hidden = false; hint.classList.add("is-fault"); hint.textContent = `${t.skipped} character${t.skipped > 1 ? "s" : ""} couldn't be typed. Only English letters, numbers and symbols work.`; }
+    else hint.hidden = true;
+
+    renderFacts(s);
+  }
+
+  $("headline").textContent = headline;
+  const d = $("detail");
+  d.textContent = detail;
+  d.classList.toggle("is-fault", fault);
+  display.classList.toggle("is-lit", lit);
+  light.className = "sleep-light " + lightState;
+}
+
+function renderLive() {
+  const pad = $("trackpad");
+  pad.classList.toggle("is-off", !app.wsOpen);
+  if (!app.wsOpen && app.signedIn) $("trackpad-tip").textContent = "Reconnecting the trackpad...";
+  else $("trackpad-tip").textContent = "Drag to move. Tap to click. With two fingers, tap to right-click or drag to scroll.";
+}
+
+function renderFacts(s) {
+  const rows = [];
+  const ts = s.tailscale;
+  if (ts.enabled) {
+    rows.push(["Tailscale", ts.state === "connected" ? `${ts.name}, ${ts.ip}` : ts.state.replace(/_/g, " ")]);
+  } else rows.push(["Tailscale", "Off (no auth key)"]);
+  const w = s.wifi;
+  rows.push(["Wi-Fi", w.connected ? `${w.ssid}, ${signal(w.rssi)}` : (w.problem || "Not connected")]);
+  if (w.ip) rows.push(["Local address", w.ip]);
+  const mac = s.mac;
+  rows.push(["Mac", mac.state === "disconnected" ? "Not connected" :
+    `Connected${mac.sleeps ? `, slept ${mac.sleeps} time${mac.sleeps > 1 ? "s" : ""} since the board started` : ""}`]);
+  if (mac.state === "asleep") rows.push(["Remote wake", mac.remote_wake ? "Allowed" : "Not allowed by the Mac"]);
+  rows.push(["Firmware", `${s.board.version}, up ${duration(s.board.uptime_s)}`]);
+  const dl = $("facts");
+  dl.replaceChildren(...rows.flatMap(([k, v]) => {
+    const dt = document.createElement("dt"); dt.textContent = k;
+    const dd = document.createElement("dd"); dd.textContent = v;
+    return [dt, dd];
+  }));
+  $("wol").hidden = !s.wol;
+}
+
+function signal(rssi) {
+  if (rssi >= -60) return "strong signal";
+  if (rssi >= -72) return "good signal";
+  if (rssi >= -82) return "weak signal";
+  return "very weak signal";
+}
+
+function toast(text) {
+  const t = $("toast");
+  t.textContent = text;
+  clearTimeout(app.toastTimer);
+  app.toastTimer = setTimeout(() => (t.textContent = ""), 4500);
+}
+function showError(e) { toast(e.message || "Something went wrong."); }
+
+// ---- Views ------------------------------------------------------------------------------
+function showSignIn() {
+  app.signedIn = false;
+  $("machine").classList.add("is-locked");
+  if (app.ws) app.ws.close();
+  $("deck").hidden = true;
+  $("actions").hidden = true;
+  $("progress").hidden = true;
+  $("signin").hidden = false;
+  $("headline").textContent = "Sign in to your Mac keyboard";
+  $("detail").textContent = "Use the password from sdkconfig.credentials.";
+  $("display").classList.remove("is-lit");
+  $("light").className = "sleep-light";
+  setTimeout(() => $("signin-pw").focus(), 50);
+}
+
+function showMain() {
+  app.signedIn = true;
+  $("machine").classList.remove("is-locked");
+  $("signin").hidden = true;
+  $("deck").hidden = false;
+  $("actions").hidden = false;
+  renderLive();
+}
+
+$("signin").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const pw = $("signin-pw");
+  try {
+    await api("/api/login", { method: "POST", json: { password: pw.value } });
+    pw.value = "";
+    showMain();
+    poll();
+  } catch (err) {
+    $("detail").textContent = err.message;
+  }
+});
+
+// ---- Display actions ---------------------------------------------------------------------
+$("wake").addEventListener("click", async () => {
+  try {
+    await api("/api/wake", { method: "POST" });
+    if (app.status && app.status.mac.state === "asleep") app.wakingUntil = Date.now() + 9000;
+    else toast("Woke the display.");
+    render();
+  } catch (e) { showError(e); }
+});
+
+$("stop").addEventListener("click", () => api("/api/stop", { method: "POST" }).then(() => toast("Stopped typing.")).catch(showError));
+
+const unlock = $("unlock");
+$("unlock-open").addEventListener("click", () => {
+  app.unlockForce = false;
+  $("unlock-warn").hidden = true;
+  $("unlock-go").textContent = "Wake and unlock";
+  const via = app.status && app.status.via;
+  $("unlock-note").textContent = via === "tailscale"
+    ? "Sent once over Tailscale and typed on your Mac. The board never stores it."
+    : "Sent once over your local network and typed on your Mac. The board never stores it.";
+  unlock.showModal();
+  $("unlock-pw").focus();
+});
+$("unlock-cancel").addEventListener("click", () => unlock.close());
+unlock.addEventListener("close", () => { $("unlock-pw").value = ""; });
+$("unlock-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const pw = $("unlock-pw");
+  try {
+    await api("/api/unlock", { method: "POST", json: { password: pw.value, force: app.unlockForce } });
+    pw.value = "";
+    unlock.close();
+    if (app.status && app.status.mac.state === "asleep") app.wakingUntil = Date.now() + 9000;
+    toast("Unlocking your Mac.");
+    render();
+  } catch (err) {
+    if (err.code === "awake") {
+      app.unlockForce = true;
+      $("unlock-warn").hidden = false;
+      $("unlock-go").textContent = "Type it anyway";
+    } else {
+      pw.value = "";
+      unlock.close();
+      showError(err);
+    }
+  }
+});
+
+// ---- Keys --------------------------------------------------------------------------------------
+function setLatched(bits) {
+  app.latched = bits;
+  document.querySelectorAll(".key[data-mod]").forEach((k) =>
+    k.setAttribute("aria-pressed", String((bits & Number(k.dataset.mod)) !== 0)));
+}
+
+document.querySelectorAll(".key[data-mod]").forEach((k) => {
+  k.addEventListener("pointerdown", (e) => e.preventDefault());  // keep the phone keyboard open
+  k.addEventListener("click", () => setLatched(app.latched ^ Number(k.dataset.mod)));
+});
+
+document.querySelectorAll(".key[data-usage]").forEach((k) => {
+  const usage = Number(k.dataset.usage);
+  let held = null;
+  const release = () => {
+    if (!held) return;
+    k.classList.remove("is-down");
+    send([2, usage]);
+    for (const [bit, u] of MOD_USAGE) if (held.mods & bit) send([2, u]);
+    held = null;
+  };
+  k.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    k.setPointerCapture(e.pointerId);
+    const mods = app.latched;
+    setLatched(0);
+    if (app.wsOpen) {
+      // Hold to repeat, like a real key
+      for (const [bit, u] of MOD_USAGE) if (mods & bit) send([1, u]);
+      send([1, usage]);
+      held = { mods };
+      k.classList.add("is-down");
+    } else {
+      sendCombo(mods, [usage]);
+    }
+  });
+  k.addEventListener("pointerup", release);
+  k.addEventListener("pointercancel", release);
+  k.addEventListener("lostpointercapture", release);
+  k.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      const mods = app.latched;
+      setLatched(0);
+      sendCombo(mods, [usage]);
+    }
+  });
+});
+
+document.querySelectorAll(".shortcut").forEach((b) => {
+  b.addEventListener("pointerdown", (e) => e.preventDefault());
+  b.addEventListener("click", () => {
+    setLatched(0);
+    sendCombo(Number(b.dataset.mods), b.dataset.keys.split(",").map(Number));
+    toast(b.querySelector(".name").textContent);
+  });
+});
+
+// ---- Live typing ----------------------------------------------------------------------------------
+const live = $("live");
+const downCodes = new Set();
+
+live.addEventListener("keydown", (e) => {
+  if (e.isComposing || e.keyCode === 229) return;  // phone keyboards: handled by beforeinput
+  const usage = CODE_USAGE[e.code];
+  if (usage === undefined) return;
+  e.preventDefault();
+  if (e.repeat) return;  // the Mac repeats held keys by itself
+  if (app.latched && usage < 0xE0) {
+    sendCombo(app.latched, [usage]);
+    setLatched(0);
+    return;
+  }
+  const mods = (e.ctrlKey ? MOD.CTRL : 0) | (e.shiftKey ? MOD.SHIFT : 0) | (e.altKey ? MOD.ALT : 0) | (e.metaKey ? MOD.GUI : 0);
+  let held = 0;
+  for (const c of downCodes) { const u = CODE_USAGE[c]; if (u >= 0xE0) held |= 1 << ((u - 0xE0) % 4); }
+  if (app.wsOpen && (usage >= 0xE0 || (mods & ~held) === 0)) {
+    downCodes.add(e.code);
+    send([1, usage]);
+  } else if (usage < 0xE0) {
+    sendCombo(mods, [usage]);  // a modifier is on that we never saw go down
+  }
+});
+live.addEventListener("keyup", (e) => {
+  if (!downCodes.has(e.code)) return;
+  e.preventDefault();
+  downCodes.delete(e.code);
+  send([2, CODE_USAGE[e.code]]);
+});
+
+// Phone keyboards deliver text through input events instead of key events.
+live.addEventListener("beforeinput", (e) => {
+  if (e.isComposing || e.inputType === "insertCompositionText") return;
+  e.preventDefault();
+  const data = e.data != null ? e.data : (e.dataTransfer && e.dataTransfer.getData("text/plain"));
+  switch (e.inputType) {
+    case "insertText":
+    case "insertReplacementText":
+    case "insertFromPaste":
+    case "insertFromDrop":
+      if (app.latched && data && data.length === 1 && CHAR_USAGE[data]) {
+        const [usage, shift] = CHAR_USAGE[data];
+        sendCombo(app.latched | (shift ? MOD.SHIFT : 0), [usage]);
+        setLatched(0);
+      } else {
+        sendText(data);
+      }
+      break;
+    case "insertLineBreak":
+    case "insertParagraph":
+      sendCombo(app.latched, [0x28]);
+      setLatched(0);
+      break;
+    case "deleteContentBackward":
+    case "deleteWordBackward":
+    case "deleteSoftLineBackward":
+      sendCombo(0, [0x2A]);
+      break;
+    case "deleteContentForward":
+      sendCombo(0, [0x4C]);
+      break;
+  }
+});
+live.addEventListener("compositionend", (e) => {
+  sendText(e.data);
+  live.value = "";
+});
+live.addEventListener("blur", () => {
+  if (downCodes.size) { downCodes.clear(); send([6]); }
+});
+window.addEventListener("blur", () => { if (downCodes.size) { downCodes.clear(); send([6]); } });
+
+// ---- Trackpad ------------------------------------------------------------------------------------
+const pad = $("trackpad");
+const pointers = new Map();
+const acc = { x: 0, y: 0, wheel: 0 };
+let gesture = null;
+let frame = 0;
+const GAIN = 1.5, ACCEL = 0.8;
+
+function flush() {
+  frame = 0;
+  const x = Math.trunc(acc.x), y = Math.trunc(acc.y);
+  acc.x -= x; acc.y -= y;
+  if (x || y) send([3, x & 255, (x >> 8) & 255, y & 255, (y >> 8) & 255]);
+  const w = Math.max(-127, Math.min(127, Math.trunc(acc.wheel)));
+  if (w) { acc.wheel -= w; send([5, w & 255, 0]); }
+}
+function click(bit) {
+  send([4, app.buttons | bit]);
+  setTimeout(() => send([4, app.buttons]), 40);
+}
+
+pad.addEventListener("pointerdown", (e) => {
+  e.preventDefault();
+  pad.setPointerCapture(e.pointerId);
+  pad.classList.add("is-used");
+  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY, t: e.timeStamp });
+  if (pointers.size === 1) gesture = { start: e.timeStamp, fingers: 1, travel: 0 };
+  gesture.fingers = Math.max(gesture.fingers, pointers.size);
+});
+pad.addEventListener("pointermove", (e) => {
+  const p = pointers.get(e.pointerId);
+  if (!p) return;
+  const dx = e.clientX - p.x, dy = e.clientY - p.y, dt = Math.max(1, e.timeStamp - p.t);
+  p.x = e.clientX; p.y = e.clientY; p.t = e.timeStamp;
+  gesture.travel += Math.hypot(dx, dy);
+  if (pointers.size === 1) {
+    const gain = GAIN * (1 + ACCEL * Math.min(Math.hypot(dx, dy) / dt, 3));
+    acc.x += dx * gain;
+    acc.y += dy * gain;
+  } else {
+    acc.wheel += -dy / pointers.size / 12;  // natural scrolling
+  }
+  if (!frame) frame = requestAnimationFrame(flush);
+});
+function endPointer(e) {
+  if (!pointers.delete(e.pointerId) || pointers.size) return;
+  if (gesture && gesture.travel < 8 && e.timeStamp - gesture.start < 280) click(gesture.fingers >= 2 ? 2 : 1);
+  gesture = null;
+}
+pad.addEventListener("pointerup", endPointer);
+pad.addEventListener("pointercancel", endPointer);
+
+document.querySelectorAll(".clickbar button").forEach((b) => {
+  const bit = Number(b.dataset.button);
+  const up = () => { if (!(app.buttons & bit)) return; app.buttons &= ~bit; b.classList.remove("is-down"); send([4, app.buttons]); };
+  b.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    b.setPointerCapture(e.pointerId);
+    app.buttons |= bit;
+    b.classList.add("is-down");
+    send([4, app.buttons]);
+  });
+  b.addEventListener("pointerup", up);
+  b.addEventListener("pointercancel", up);
+  b.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); click(bit); } });
+});
+
+// ---- Paste and board details ---------------------------------------------------------------------
+$("paste-go").addEventListener("click", async () => {
+  const text = plain($("paste").value);
+  if (!text) return toast("Paste some text first.");
+  try {
+    const r = await api("/api/type", { method: "POST", body: text });
+    toast(`Typing ${r.chars} characters.`);
+    poll();
+  } catch (e) { showError(e); }
+});
+
+$("wol").addEventListener("click", () => api("/api/wol", { method: "POST" }).then(() => toast("Sent Wake-on-LAN.")).catch(showError));
+$("reboot").addEventListener("click", () => {
+  if (!confirm("Restart the board? It's back in about 10 seconds.")) return;
+  api("/api/reboot", { method: "POST" }).then(() => toast("Restarting the board.")).catch(showError);
+});
+$("signout").addEventListener("click", () => api("/api/logout", { method: "POST" }).finally(showSignIn));
+
+async function loadLog() {
+  const log = $("log");
+  try {
+    log.textContent = await api("/api/logs");
+    log.scrollTop = log.scrollHeight;
+  } catch (e) { log.textContent = e.message; }
+}
+$("log-toggle").addEventListener("click", () => {
+  const log = $("log");
+  log.hidden = !log.hidden;
+  $("log-toggle").textContent = log.hidden ? "Show log" : "Hide log";
+  if (!log.hidden) loadLog();
+});
+
+$("ota").addEventListener("change", () => {
+  const file = $("ota").files[0];
+  $("ota").value = "";
+  if (!file) return;
+  if (!confirm(`Update the board with ${file.name}? It restarts afterwards.`)) return;
+  const xhr = new XMLHttpRequest();
+  xhr.open("POST", "/api/ota");
+  xhr.setRequestHeader("X-VK", "1");
+  xhr.setRequestHeader("Content-Type", "application/octet-stream");
+  xhr.upload.onprogress = (e) => { if (e.lengthComputable) toast(`Updating firmware: ${Math.round((100 * e.loaded) / e.total)}%`); };
+  xhr.onload = () => {
+    if (xhr.status === 200) toast("Firmware updated. The board is restarting.");
+    else { try { toast(JSON.parse(xhr.responseText).message); } catch (_) { toast("The update failed. Nothing changed."); } }
+  };
+  xhr.onerror = () => toast("The upload was interrupted. Nothing changed.");
+  xhr.send(file);
+});
+
+poll();
+</script>
+</body>
+</html>

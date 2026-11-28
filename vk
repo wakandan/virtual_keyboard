@@ -1,0 +1,114 @@
+#!/bin/bash
+# Mac keyboard helper.
+#
+#   ./vk build             build the firmware
+#   ./vk flash             build and flash over the COM port
+#   ./vk monitor           show the board's log on the COM port (Ctrl+] to quit)
+#   ./vk run               flash, then monitor
+#   ./vk ota               build and update the board over the network
+#   ./vk status            show the board's status
+#   ./vk wake              wake the Mac
+#   ./vk type "text"       type text on the Mac
+#   ./vk key cmd+space     press a shortcut
+#   ./vk logs              show the board's recent log over the network
+#
+# Network commands talk to $VK_HOST (default: the board's Tailscale name).
+# Set PORT=/dev/cu.xxx to pick the serial port by hand.
+# Another board: put BOARD=2 in front of any command. It adds sdkconfig.board2
+# on top of the shared settings and builds in build-2/.
+set -euo pipefail
+cd "$(dirname "$0")"
+
+die() { echo "error: $*" >&2; exit 1; }
+
+BOARD=${BOARD:-}
+OVERRIDES=""
+BUILD=build
+CONFIG=sdkconfig
+IDF=(idf.py)
+if [ -n "$BOARD" ]; then
+  OVERRIDES=sdkconfig.board$BOARD
+  [ -f "$OVERRIDES" ] || die "no $OVERRIDES"
+  BUILD=build-$BOARD
+  CONFIG=$BUILD/sdkconfig
+  IDF+=(-B "$BUILD" -D "SDKCONFIG=$CONFIG" -D "VK_BOARD=$BOARD")
+fi
+
+idf_env() {
+  [ -d "$HOME/esp/esp-idf-v5.3.6" ] || die "ESP-IDF not found at ~/esp/esp-idf-v5.3.6"
+  # shellcheck disable=SC1091
+  source scripts/env.sh
+}
+
+# sdkconfig is generated from sdkconfig.defaults + sdkconfig.credentials (+ the
+# board's own file). Regenerate it when any changes so edits always take effect.
+refresh_config() {
+  local src
+  for src in sdkconfig.defaults sdkconfig.credentials $OVERRIDES; do
+    if [ -f "$CONFIG" ] && [ "$src" -nt "$CONFIG" ]; then
+      echo "Settings changed; regenerating $CONFIG"
+      rm -f "$CONFIG"
+    fi
+  done
+  [ -f sdkconfig.credentials ] || echo "warning: no sdkconfig.credentials (copy sdkconfig.credentials.example)" >&2
+}
+
+find_port() {
+  if [ -n "${PORT:-}" ]; then echo "$PORT"; return; fi
+  python - <<'PY'
+import serial.tools.list_ports as lp
+ports = list(lp.comports())
+# Prefer the USB-to-serial chip (the board's COM port): WCH, Silicon Labs, FTDI.
+pick = [p for p in ports if p.vid in (0x1A86, 0x10C4, 0x0403)] \
+    or [p for p in ports if p.vid == 0x303A]
+print(pick[0].device if pick else "")
+PY
+}
+
+# A setting's value; the board's own file wins over the shared one.
+cred() { sed -n "s/^CONFIG_$1=\"\(.*\)\"$/\1/p" $OVERRIDES sdkconfig.credentials 2>/dev/null | head -1; }
+
+board_host() {
+  local name=${VK_HOST:-$(cred VK_DEVICE_NAME)}
+  echo "${name:-mac-keyboard}"
+}
+
+api() {  # api METHOD PATH [curl args...]
+  local method=$1 path=$2; shift 2
+  local host token
+  host=$(board_host)
+  token=$(cred VK_ACCESS_TOKEN)
+  [ -n "$token" ] || die "no CONFIG_VK_ACCESS_TOKEN in sdkconfig.credentials"
+  curl -4 -sS --fail-with-body --max-time "${VK_TIMEOUT:-15}" -X "$method" \
+    -H "Authorization: Bearer $token" "$@" "http://$host$path"
+  echo
+}
+
+cmd=${1:-build}
+shift || true
+case "$cmd" in
+  build)
+    idf_env; refresh_config; "${IDF[@]}" build ;;
+  flash)
+    idf_env; refresh_config; p=$(find_port); [ -n "$p" ] || die "board not found; plug in the COM port"
+    "${IDF[@]}" -p "$p" build flash ;;
+  monitor)
+    idf_env; p=$(find_port); [ -n "$p" ] || die "board not found; plug in the COM port"
+    "${IDF[@]}" -p "$p" monitor ;;
+  run)
+    idf_env; refresh_config; p=$(find_port); [ -n "$p" ] || die "board not found; plug in the COM port"
+    "${IDF[@]}" -p "$p" build flash monitor ;;
+  ota)
+    idf_env; refresh_config; "${IDF[@]}" build
+    echo "Uploading firmware to $(board_host)..."
+    VK_TIMEOUT=300 api POST /api/ota -H "Content-Type: application/octet-stream" --data-binary "@$BUILD/mac_keyboard.bin"
+    echo "The board restarts with the new firmware in a few seconds." ;;
+  status) api GET /api/status | python3 -m json.tool ;;
+  wake)   api POST /api/wake ;;
+  type)   [ $# -ge 1 ] || die 'usage: ./vk type "text"'; printf '%s' "$*" | api POST /api/type --data-binary @- ;;
+  key)    [ $# -ge 1 ] || die "usage: ./vk key cmd+space"; api POST /api/key --data-binary "$1" ;;
+  stop)   api POST /api/stop ;;
+  wol)    api POST /api/wol ;;
+  logs)   api GET /api/logs ;;
+  *) sed -n '2,18p' "$0"; exit 1 ;;
+esac

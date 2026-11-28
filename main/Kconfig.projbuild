@@ -1,0 +1,85 @@
+menu "Mac keyboard"
+
+    config VK_WIFI_SSID
+        string "Wi-Fi network name (2.4 GHz)"
+        default ""
+
+    config VK_WIFI_PASSWORD
+        string "Wi-Fi password"
+        default ""
+
+    config VK_TS_AUTH_KEY
+        string "Tailscale auth key"
+        default ""
+        help
+            Generate one at https://login.tailscale.com/admin/settings/keys.
+            The board registers once and then remembers its identity.
+            Leave empty to run on the local network only.
+
+    config VK_DEVICE_NAME
+        string "Device name on Tailscale and the local network"
+        default "mac-keyboard"
+
+    config VK_ACCESS_TOKEN
+        string "Password for the web page and API (8+ characters)"
+        default ""
+
+    config VK_ALLOW_LAN
+        bool "Allow access from the local network, not just Tailscale"
+        default y
+
+    config VK_MAC_WOL_ADDR
+        string "Mac Wi-Fi address for Wake-on-LAN (aa:bb:cc:dd:ee:ff)"
+        default ""
+
+    config VK_MAC_SCREEN_URL
+        string "Screen Sharing link shown on the page (vnc://...)"
+        default ""
+
+    config VK_KEY_HOLD_MS
+        int "How long each typed key is held down (ms)"
+        range 2 100
+        default 8
+
+    config VK_KEY_GAP_MS
+        int "Pause between typed keys (ms)"
+        range 0 200
+        default 8
+
+    config VK_UNLOCK_DELAY_MS
+        int "Wait after waking before typing the password (ms)"
+        range 200 10000
+        default 1800
+
+    config VK_SERIAL_COMMANDS
+        bool "Accept test commands on the COM port (status, wake, type, key...)"
+        default y
+        help
+            Handy while developing. Anything plugged into the COM port can type
+            on the Mac, so leave the COM port unplugged in daily use.
+
+    config VK_WAKE_HOUR
+        int "Daily wake: hour, 0-23 (in the time zone below)"
+        range 0 23
+        default 6
+
+    config VK_WAKE_MINUTE
+        int "Daily wake: minute, 0-59"
+        range 0 59
+        default 0
+
+    config VK_TIMEZONE
+        string "Time zone for the daily wake (POSIX TZ string; Vietnam is ICT-7)"
+        default "ICT-7"
+
+    config VK_NTP_SERVER
+        string "NTP server the board gets the time from"
+        default "time.cloudflare.com"
+        help
+            The board has no clock of its own, so it asks this server over Wi-Fi
+            after every power-up. The daily wake waits until it has answered.
+            It asks one server, so use a large anycast one. pool.ntp.org was
+            tried first and timed out on the home network (2026-11-24): the pool
+            hands out a random member each time and some are unreachable.
+
+endmenu

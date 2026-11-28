@@ -1,0 +1,17 @@
+# Build output
+build/
+build-*/
+managed_components/
+dependencies.lock
+sdkconfig
+sdkconfig.old
+
+# Your private settings (Wi-Fi, Tailscale key, page password)
+sdkconfig.credentials
+sdkconfig.board*
+
+# Editor swap and backup files (they can hold a copy of the settings above)
+*.sw?
+*~
+
+.DS_Store

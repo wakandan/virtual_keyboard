@@ -1,0 +1,75 @@
+# Mac keyboard: base settings for an ESP32-S3 with 16 MB flash + 8 MB octal PSRAM (N16R8).
+# Put private values in sdkconfig.credentials, not here.
+CONFIG_IDF_TARGET="esp32s3"
+
+# Flash + partitions (two 3 MB app slots for over-the-air updates; also fits 8 MB boards)
+CONFIG_ESPTOOLPY_FLASHSIZE_16MB=y
+CONFIG_PARTITION_TABLE_CUSTOM=y
+CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions.csv"
+CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE=y
+
+# PSRAM (octal, built into the chip on N16R8 / N8R8 modules)
+CONFIG_SPIRAM=y
+CONFIG_SPIRAM_MODE_OCT=y
+CONFIG_SPIRAM_SPEED_80M=y
+CONFIG_SPIRAM_TRY_ALLOCATE_WIFI_LWIP=y
+
+# CPU / RTOS
+CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ_240=y
+CONFIG_FREERTOS_HZ=1000
+CONFIG_FREERTOS_TIMER_TASK_STACK_DEPTH=4096
+CONFIG_ESP_MAIN_TASK_STACK_SIZE=8192
+CONFIG_ESP_TASK_WDT_TIMEOUT_S=30
+
+# Console on the COM port only; the native USB port belongs to the keyboard
+CONFIG_ESP_CONSOLE_UART_DEFAULT=y
+CONFIG_ESP_CONSOLE_SECONDARY_NONE=y
+
+# lwIP (WireGuard tunnel + web server)
+CONFIG_LWIP_MAX_SOCKETS=20
+CONFIG_LWIP_SO_RCVBUF=y
+CONFIG_LWIP_TCPIP_RECVMBOX_SIZE=64
+CONFIG_LWIP_TCP_SND_BUF_DEFAULT=32768
+CONFIG_LWIP_TCP_WND_DEFAULT=32768
+CONFIG_LWIP_IP4_FRAG=y
+CONFIG_LWIP_IP4_REASSEMBLY=y
+
+# mbedTLS (Tailscale's Noise protocol needs ChaCha20-Poly1305)
+CONFIG_MBEDTLS_CHACHA20_C=y
+CONFIG_MBEDTLS_POLY1305_C=y
+CONFIG_MBEDTLS_CHACHAPOLY_C=y
+CONFIG_MBEDTLS_HKDF_C=y
+CONFIG_MBEDTLS_SSL_PROTO_TLS1_2=y
+
+# Wi-Fi tuned for low-latency WireGuard traffic
+CONFIG_ESP_WIFI_STATIC_RX_BUFFER_NUM=10
+CONFIG_ESP_WIFI_DYNAMIC_RX_BUFFER_NUM=32
+CONFIG_ESP_WIFI_AMPDU_TX_ENABLED=n
+CONFIG_ESP_WIFI_AMPDU_RX_ENABLED=n
+
+# Web server
+CONFIG_HTTPD_WS_SUPPORT=y
+CONFIG_HTTPD_MAX_REQ_HDR_LEN=1024
+CONFIG_HTTPD_MAX_URI_LEN=512
+
+# USB: two HID interfaces (keyboard + mouse), nothing else
+CONFIG_TINYUSB_HID_COUNT=2
+CONFIG_TINYUSB_CDC_ENABLED=n
+CONFIG_TINYUSB_MSC_ENABLED=n
+
+# MicroLink (Tailscale): its own config page has no password, so it stays off
+CONFIG_ML_ENABLE_CONFIG_HTTPD=n
+# Your tailnet has 17+ devices; every one needs a slot to reach the board
+CONFIG_ML_MAX_PEERS=32
+# Relay through Singapore (your other devices use region 3) instead of Dallas
+CONFIG_ML_DERP_REGION=3
+CONFIG_ML_DERP_HOST="derp3e.tailscale.com"
+
+CONFIG_LOG_DEFAULT_LEVEL_INFO=y
+
+# Tell the app when the Mac sleeps (USB suspend) and wakes (resume)
+CONFIG_TINYUSB_SUSPEND_CALLBACK=y
+CONFIG_TINYUSB_RESUME_CALLBACK=y
+
+# Plain log text (also shown on the web page)
+CONFIG_LOG_COLORS=n
